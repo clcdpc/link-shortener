@@ -2,9 +2,13 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <ClcApplicationId>link-shortener</ClcApplicationId>
     <RootNamespace>Clc.LinkShortener</RootNamespace>
     <AssemblyName>Clc.LinkShortener</AssemblyName>
-    <DefaultItemExcludes>$(DefaultItemExcludes);config/**;**/application.json;appsettings*.json;Keys/**;Logs/**</DefaultItemExcludes>
+    <!-- Only the explicitly included configuration example belongs in the publish. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);config/**;**/*.json;Keys/**;Logs/**;**/key-*.xml;**/*.log</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,8 +19,11 @@
     <PackageReference Include="Clc.Authentication" Version="1.0.1" />
     <PackageReference Include="Clc.Cloudflare.AspNetCore" Version="1.0.0" />
     <PackageReference Include="Clc.Configuration" Version="0.1.0-beta.6" />
+    <PackageReference Include="Clc.Deployment.AspNetCore" Version="[0.1.0-beta.21]" />
     <PackageReference Include="Clc.Logging" Version="0.1.0-beta.2" />
     <PackageReference Include="Dapper" Version="2.0.123" />
+    <!-- Keep the transitive SQL and identity dependency above GHSA-jhxf-6qff-p2jg's affected range. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
     <PackageReference Include="Microsoft.Identity.Web.UI" Version="4.18.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />

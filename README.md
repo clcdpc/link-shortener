@@ -8,33 +8,56 @@ Sign in to [Link Shortener](https://go.clcohio.org/) and drag **Shorten Link** t
 
 You can also type a destination directly. The create and edit forms accept HTTP and HTTPS URLs and add `http://` to addresses such as `example.com/page`.
 
+## Managed releases
+
+[Contract 4](.clc/release.json) selects the Clc.Deployment beta.21 conventional producer. The [tag workflow](.github/workflows/release.yml) builds a framework-dependent win-x64 application with SDK 10.0.405, restores both locked graphs, runs the test project and packages the qualified publish. An authorized operator pushes an unused protected tag on the reviewed commit. Deployment uses the exact archive published to the immutable GitHub Release.
+
+| Example tag | Destination | ASP.NET Core environment |
+| --- | --- | --- |
+| `v1.2.3-dev.1` | `link-shortener-dev` | Production |
+| `v1.2.3` | `link-shortener-production` from protected `master` history | Production |
+| `v1.2.3-beta.1` or `v1.2.3-rc.1` | Artifact only | No deployment |
+
+Before enabling releases, follow the pinned [GitHub setup](https://github.com/clcdpc/clc-deployment/blob/72583bddc8dc5d604efe8d8dfab139d2028a3040/docs/github-setup.md). Protect `master` and release tags, restrict release actors, enable immutable releases and allow the pinned workflows. Use separate dedicated Windows servers and restricted elevated runners labeled with the target IDs. Keep PRs off those runners. Create both target environments, admit protected `master` for commissioning and the appropriate tags for deployment. Set `CLC_RUNTIME_ACCOUNT` and optional fresh-site `CLC_HTTPS_BINDINGS` only in each environment. Remove repository and organization definitions. Enter pool credentials locally in IIS.
+
 ## Windows hosting
 
-Production stays at `C:\web\shorturl` until ThreatLocker approval and manual cutover. The .NET 10 application uses the following layout. Grant access to the existing IIS pool's domain service account on each directory, and check effective permissions including inherited grants.
+Obtain ThreatLocker approval for the x64 .NET 10 Hosting Bundle, runner tools and execution from `%ProgramData%\clc-link-shortener\Application`. Follow the [host prerequisites](https://github.com/clcdpc/clc-deployment/blob/72583bddc8dc5d604efe8d8dfab139d2028a3040/docs/setup-guide.md) for Windows Server 2022, PowerShell, IIS, Application Initialization and in-process ANCM V2. Use a dedicated site with one root application and its own x64 Integrated pool with one worker. Check Anonymous Authentication, AlwaysRunning, preload, **Load User Profile**, the approved SpecificUser account and its logon rights. Verify the local HTTPS binding, hostname, trusted certificate and private key.
 
-| Directory under `C:\ProgramData\clc-link-shortener\` | Contents | Pool access |
+Administrators own permissions, including inherited grants. Check effective access for the pool account and keep the deployment identity separate. Use `dotnet Clc.LinkShortener.dll --clc-appdata-directory` from a staged publish to confirm the OS-resolved root before configuration loads.
+
+| Under `%ProgramData%\clc-link-shortener\` | Contents | Pool access |
 | --- | --- | --- |
-| `Application\` | Published binaries, compiled views and static files | Read and Execute |
-| `Config\` | Authoritative `application.json`, including the Entra credential | Read |
+| `Application\` | Replaceable publish including `config\example.json` | Read and Execute |
+| `Config\` | Authoritative `application.json` including the Entra credential | Read |
 | `Keys\` | Persistent Data Protection key ring | Modify |
 | `Logs\` | Rotating application logs | Modify |
+| `Deployment\` and `Inbox\` (when present) | Protected records, backups and deployment working files | None |
 
-Only administrators or deployment operators should update binaries and configuration. Restrict config, logs and keys to the identities that need them. The layout follows Clc.Deployment conventions. This site is manually managed. Future toolkit adoption may require a separate procedure for the existing site and directories.
+Preserve existing external settings. Only for a missing configuration, copy the [sanitized example](src/config/example.json) to `Config\application.json` and replace all `REPLACE_ME` values. Retain the Entra registration, credential and HTTPS callback (normally `/signin-oidc`), `AllowedHosts` including the probe hostname, listener, logging and Cloudflare settings. Set `Clc:ApplicationName` to `link-shortener` and retain `Clc:DatabaseServer` or its `Clc:Database:Hostname` fallback. Changes take effect on restart.
 
-## Manual cutover
+**Before cutover**, have the DBA run the [note schema preflight and verify cleanup](sql/README.md) on the intended database. Resolve failures before deployment. Verify immediate proxy peers and forwarding. The pool needs integrated SQL access to read membership `UsersInRoles` and `EmailDomains`, select/insert/update `LinkShortener.dbo.Links`, insert `dbo.LinkVisits` and both note audit tables, and select/insert/delete `dbo.Notes`. The deployment does not provision SQL.
 
-1. Obtain ThreatLocker approval for the .NET 10 Hosting Bundle and execution from the new `Application` path. Install the approved bundle. Record the old physical path, pool identity, profile settings and bindings. Reuse the existing site, certificate and pool. Keep IIS Anonymous Authentication enabled, the pool **AlwaysRunning**, and site preload enabled.
-2. Provision the four directories above. For path discovery, run `dotnet Clc.LinkShortener.dll --clc-appdata-directory` from the staged Release publish. This prints the OS-resolved data root before loading configuration.
-3. Apply the permissions above, then copy the sanitized `config\example.json` from the publish to `C:\ProgramData\clc-link-shortener\Config\application.json`. All operational settings, including credentials, belong in this file. Replace every `REPLACE_ME` marker with the effective value from the legacy deployment. Migrate values from `config/settings.json`, appsettings, environment-specific files and application environment variables, including those set in IIS. For example, migrate `AzureAd__ClientSecret` to `AzureAd:ClientSecret` by setting the `ClientSecret` property inside the `AzureAd` JSON object.
-4. Preserve the Entra registration, credential and registered HTTPS Web callback (normally `/signin-oidc`), SQL instance, Cloudflare forwarding and trusted networks, log settings, `AllowedHosts` and listener settings. Keep `Clc:ApplicationName` set to `link-shortener` for role lookups in `clc_web_membership`. The ProgramData directory name is `clc-link-shortener`. Set `Clc:DatabaseServer` to the existing instance, or preserve the `Clc:Database:Hostname` fallback if the former is blank. Settings take effect on restart.
-5. Start with an empty new `Keys` directory and **Load User Profile** enabled for the same pool identity. Windows DPAPI protects keys for that user. The old host relied on framework-selected key storage and a content-root-based discriminator. This cutover intentionally starts a fresh ring with the fixed discriminator `clc-link-shortener`. Leave the old store and profile intact. Users may need to sign in again and reload forms issued before cutover.
-6. Copy a clean Release publish into `Application`. The artifact should contain `config\example.json` and no operational settings. Confirm existing integrated SQL permissions: `SELECT` on membership tables `UsersInRoles` and `EmailDomains`, `SELECT/INSERT/UPDATE` on `LinkShortener.dbo.Links`, and `INSERT` on `dbo.LinkVisits`. Check note permissions, schema, the existing Agent job and the immediate Cloudflare peers. [SQL and proxy operations](sql/README.md)
-7. Stop the existing IIS site and quiesce its application. Securely retain its legacy settings for rollback, then remove the migrated application environment variables from the site's runtime configuration.
-8. Change its physical path from `C:\web\shorturl` to `C:\ProgramData\clc-link-shortener\Application`.
-9. Start the site. Complete the sign-in, redirect, note, logging and recycle checks. [Post-deployment verification](sql/README.md#4-verify-after-deployment)
-10. Retain the original deployment, configuration, pool profile and key store until acceptance is complete.
+## Commissioning and existing-host migration
 
-**Rollback.** Stop the site, restore its physical path to `C:\web\shorturl` and restore the recorded pool settings and any legacy environment values. Restart and verify sign-in and an existing redirect. The old build uses its original configuration and key store. Cookies issued by the new ring require a fresh sign-in on the old build, and open forms may need a reload. Preserve the new configuration and ring for a retry. Both versions use the same databases. Rolling back binaries does not undo visits or restore consumed notes.
+Dispatch [Initialize Deployment Host](.github/workflows/initialize-deployment.yml) from protected `master` for the intended target. Inspect the server and the plan before making changes.
+
+- **Fresh host** — Require unused site and pool names and an unused ProgramData namespace. Run **Preview**, then **Initialize** with adoption off. Configure any deferred bindings, pool credentials, external settings and permissions while the site and pool remain stopped with automatic startup disabled. Leave a fresh Keys directory empty for first startup.
+- **Legacy path** — A site still at `C:\web\shorturl` needs a manual path change before adoption. In an exclusive window, record the IIS configuration, bindings, identity, profile, ACLs and environment, and retain the old files and key store. Stage the ProgramData directories and migrate effective settings from legacy `config/settings.json`, appsettings and environment overrides into the external JSON. Stop the site and pool, confirm worker exit, remove migrated overrides and point the existing root at `%ProgramData%\clc-link-shortener\Application`. Leave the pool and site stopped with automatic startup disabled and zero workers, then follow the adoption steps below. Do not copy legacy settings into `Application`.
+- **Existing dedicated site at the managed path** — Preserve any installed binaries, bindings, certificates, pool identity, profile, external data and ACLs. Verify the exact physical path, dedicated resources and account above, no overlapping IIS content roots, isolated persistent directories and empty or absent `Deployment`. Check for active jobs, locks and pending recovery. Resolve conflicts with the administrator. Select **Adopt existing** for both **Preview** and **Initialize**, supply actual site and pool names if different from `link-shortener` and leave the binding override empty. Expect `Adopted` and new `Deployment\host.json` and `state.json`. Adoption records existing resources. It does not repoint IIS or repair permissions. For matching managed records skip initialization.
+
+Never replace an existing `Keys` ring. Preserve the `clc-link-shortener` discriminator, Windows account and profile for user-scoped DPAPI. A legacy installation using framework-selected keys and a path-based discriminator may require fresh sign-in and reloading forms on its first transition. Retain that original profile and store for rollback.
+
+Run **Validate** with adoption off and overrides cleared. Require `ReadyForFirstDeployment` or `ReadyForDeployment` before authorizing the tag. Validation cannot establish application startup or dependency access.
+
+## DEV acceptance and rollback
+
+Qualify DEV before Production. Check the receipt in `Deployment\state.json` against the tag, source commit, archive digest and run. Anonymous HTTPS `GET /health/ready` must return 200, `no-store` and contract 2 with `ready`, `link-shortener`, the expected release ID and commit, and `Production`. The probe checks startup and identity only. Ordinary local builds return 503.
+
+Check the client-facing certificate and Entra sign-in, bookmarklet, authenticated create/edit, denied edits and a known anonymous redirect. Complete the [note, proxy, audit, logging and recycle checks](sql/README.md#4-verify-after-deployment) with disposable data. Verify one worker, automatic startup, retained keys, a surviving session and a still-valid open form after recycle. Keep secrets, cookies, claims, note text and share URLs out of evidence.
+
+- For preparation failure, correct the cause and retry the failed deployment job. After interrupted replacement or failed readiness, confirm IIS is stopped, preserve the state, attempt and backup, and follow [managed recovery](https://github.com/clcdpc/clc-deployment/blob/72583bddc8dc5d604efe8d8dfab139d2028a3040/docs/deployment.md). Use the pinned `Restore-ClcIisDeployment` for the unresolved attempt or an authorized repair forward. First-install restore without a prior receipt leaves IIS stopped. To revert an accepted release, qualify the known-good code under a newer version.
+- For legacy fallback, reconcile pending recovery first. With the site and pool stopped, restore the recorded `C:\web\shorturl` path, settings, environment and profile. Restart and verify sign-in and a known redirect. Retain ProgramData for retry and restore the managed path before validating again. Binary rollback cannot undo visits or recover consumed notes.
 
 ## Link administration
 
@@ -42,6 +65,8 @@ Only administrators or deployment operators should update binaries and configura
 
 ## PR validation
 
-GitHub Actions restores and builds the application and test project, runs the Release tests, and verifies a Release publish. SQL integration tests are reported as skipped when `LINK_SHORTENER_TEST_SQL` is unset. Run them separately against a disposable SQL Server as described in the [local verification instructions](sql/README.md#local-verification).
+[PR validation](.github/workflows/pr-validation.yml) exercises an ordinary Release build, synthetic readiness and publish exclusions. It seeds synthetic operational files in a clean checkout and compares the published example byte-for-byte. [Verify deployment integration](.github/workflows/verify-deployment.yml) checks all four routes and qualifies a DEV package on PRs. Manual dispatch qualifies all four packages. For local `Test-ClcApplicationIntegration.ps1 -Full` and intentional lock updates use the [pinned consumer instructions](https://github.com/clcdpc/clc-deployment/blob/72583bddc8dc5d604efe8d8dfab139d2028a3040/docs/shared-release-orchestration.md) with both project paths from `.clc/release.json`. Check that the archive contains only the unchanged example under `application/config/`.
+
+SQL integration tests skip unless `LINK_SHORTENER_TEST_SQL` points to a [disposable SQL Server](sql/README.md#local-verification). Qualify separately before release. Agent job verification and live DEV acceptance are separate checks.
 
 The test hosts create configuration, logs and keys in unique temporary directories. For an interactive development run, build Debug and place the package's local identity override beside `src/bin/Debug/net10.0/Clc.LinkShortener.dll` in an `appsettings.json` containing `{"ClcConfiguration":{"ApplicationDirectoryName":"clc-link-shortener-dev"}}`. Run `dotnet run --project src --no-build -- --clc-appdata-directory` to confirm the separate root, then provision development settings there. Keep this build-local override out of Release artifacts.

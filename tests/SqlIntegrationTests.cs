@@ -8,6 +8,31 @@ public class SqlIntegrationTests(SqlDatabase database) : IClassFixture<SqlDataba
         ["https://go.clcohio.org", "https://devgo.clcohio.org", "http://localhost:5001"];
 
     [SqlFact]
+    public async Task ReadinessLeavesAnExistingHealthLinkAndItsVisitsAlone()
+    {
+        const string destination = "https://example.test/existing";
+        database.Helper.InsertShortUrl("health", destination, "link.owner");
+        using var site = new TestSite(database.Helper);
+
+        using var probe = await site.Client.GetAsync("/health/ready");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, probe.StatusCode); // Testing environment
+        const string visits = "SELECT COUNT(*) FROM dbo.LinkVisits WHERE ShortURL = 'health'";
+        Assert.Equal(0, await database.ReadAsync<int>(visits));
+
+        site.Client.DefaultRequestHeaders.Add("X-Test-User", "link.author");
+        var token = await site.AntiforgeryAsync("/");
+        using var collision = await site.PostAsync("/Link/CreateLink", token,
+            ("ShortURL", "health"), ("URL", "https://example.test/new"));
+        Assert.Contains("already exists", await collision.Content.ReadAsStringAsync());
+
+        site.Client.DefaultRequestHeaders.Remove("X-Test-User");
+        using var followed = await site.Client.GetAsync("/health");
+        Assert.Equal(HttpStatusCode.Redirect, followed.StatusCode);
+        Assert.Equal(destination, followed.Headers.Location?.OriginalString);
+        Assert.Equal(1, await database.ReadAsync<int>(visits));
+    }
+
+    [SqlFact]
     public async Task PrimaryKeyCollisionsRegenerateAndHaveABoundedRetry()
     {
         const string collision = "same-same-same-same";

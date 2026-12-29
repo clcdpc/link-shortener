@@ -25,7 +25,18 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore
-        run: dotnet restore LinkShortener.sln
+        run: dotnet restore LinkShortener.sln --locked-mode
+
+      - name: Seed synthetic files before the build
+        shell: pwsh
+        run: |
+          # Only in the clean runner checkout. Fail if a file already exists.
+          New-Item -ItemType Directory -Path src/Keys,src/Logs | Out-Null
+          $files = @(
+            'src/config/application.json', 'src/config/settings.json', 'src/appsettings.Production.json',
+            'src/Keys/key-test.xml', 'src/Logs/test.log', 'src/Notes/private-note.json'
+          )
+          New-Item -ItemType File -Path $files -Value '{}' | Out-Null
 
       - name: Build
         run: dotnet build LinkShortener.sln --configuration Release --no-restore
@@ -37,9 +48,6 @@ jobs:
       - name: Verify publish
         shell: pwsh
         run: |
-          # Exercise the exclusions on a clean runner with synthetic operational files.
-          '{}' | Set-Content src/config/application.json
-          '{}' | Set-Content src/config/settings.json
           dotnet publish "$env:APP_PROJECT" --configuration Release --no-build --output artifacts/publish
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $output = 'artifacts/publish'
@@ -47,6 +55,6 @@ jobs:
           if (!(Test-Path -LiteralPath $example -PathType Leaf)) { throw 'Missing configuration example.' }
           if ((Get-FileHash $example).Hash -ne (Get-FileHash 'src/config/example.json').Hash) { throw 'Unexpected example contents.' }
           if (@(Get-ChildItem "$output/config" -File -Recurse).Count -ne 1) { throw 'Unexpected published configuration.' }
-          if (Get-ChildItem $output -Recurse -File -Include application.json,settings*.json,appsettings*.json,key-*.xml,*.log) {
+          if (Get-ChildItem $output -Recurse -File -Include application.json,settings*.json,appsettings*.json,key-*.xml,*.log,private-note.json) {
             throw 'Operational files found in publish output.'
           }
