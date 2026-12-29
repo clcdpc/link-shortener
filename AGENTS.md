@@ -41,10 +41,23 @@ records. [SQL tests](tests/SqlIntegrationTests.cs) require `LINK_SHORTENER_TEST_
 pointing to a disposable instance with database creation and deletion rights.
 Report skips explicitly. SQL Agent job verification is separate.
 
-The site is manually managed. Preserve IIS bindings, pool identity and profile,
+During IIS adoption and upgrades, preserve bindings, pool identity and profile,
 external settings and persistent user-scoped DPAPI keys. Verify sign-in and
 form behavior across a recycle during authorized acceptance. Reverting
 binaries cannot reverse visits or recover consumed notes.
+
+## Design and proportionality
+
+Choose the simplest complete solution. Distinguish required outcomes and
+explicit constraints from examples and suggested approaches. Prefer existing
+platform and library capabilities. Justify new abstractions, settings,
+dependencies and restrictions with a concrete need or credible failure.
+Check which supported uses a restriction would exclude.
+
+Give each decision and its state one owner. If fixes keep creating exceptions,
+revisit ownership and ordering. Simplify the affected path where useful.
+Keep note authorization and consumption in the application. Reuse shared
+configuration and deployment checks where they cover the same failure.
 
 ## Implementation and delivery
 
@@ -72,6 +85,7 @@ binaries cannot reverse visits or recover consumed notes.
 
 For a closure audit, follow-up audit or merge-readiness review, the PR number
 is enough. Stay read-only and keep feedback private unless directed otherwise.
+Preserve the checkout and isolate temporary probes.
 
 1. Fetch the published head and current target. Record both SHAs, the merge
    base and the tested revision. Read the PR, requirements, discussion and
@@ -82,12 +96,16 @@ is enough. Stay read-only and keep feedback private unless directed otherwise.
    evidence and rerun missing or invalidated checks.
 3. Give each material finding a severity, location, expected and observed
    behavior, baseline comparison, evidence, impact, cause and smallest fix.
-   Separate pre-existing issues and optional suggestions.
-4. Recheck both tips. Report functional approval (GRANTED or WITHHELD),
-   hosted CI and applicable checks (PASS, FAIL, NOT REQUIRED or UNVERIFIED),
+   Tie it to a requirement, supported behavior or material risk. Check whether
+   the change or proposed fix adds needless complexity or excludes valid uses.
+   Separate baseline defects, optional hardening and design preferences.
+4. Recheck both tips and reconcile changes. Report functional approval
+   (GRANTED or WITHHELD), hosted CI and applicable checks (PASS, FAIL,
+   NOT REQUIRED or UNVERIFIED),
    limitations and one READY or NOT READY verdict. Require the agreed behavior,
    no material regressions and all mandatory verification for READY. Separate
    post-deployment acceptance. Never count an unrun check as a pass.
+   Stop when the agreed criteria are met and material issues are resolved.
 5. For required corrections, supply one follow-up Codex task in a single
    fenced text block. Require verification, commit and push on the same PR
    branch and leave the PR open.
