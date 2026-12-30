@@ -98,8 +98,8 @@
       },
       "Clc.Deployment.AspNetCore": {
         "type": "Transitive",
-        "resolved": "0.1.0-beta.21",
-        "contentHash": "4u6vpj+YK0lTeTleGqKbrKqT4hq1Yw4YIl+o9v2j/DJGM7LLb7WuQsK/OVaHqQMu0cBYLG10RtjT3hXv9/dazw=="
+        "resolved": "0.1.0-beta.23",
+        "contentHash": "UEft+IDMIrpzrQBbyFwknBKHd2xaxCAkJmJS8sAF3ydUkljZ30BKn8hrE/EJJQeJJ/FaisbAIQX5GQhm9jMPJA=="
       },
       "Clc.Logging": {
         "type": "Transitive",
@@ -714,7 +714,7 @@
           "Clc.Authentication": "[1.0.1, )",
           "Clc.Cloudflare.AspNetCore": "[1.0.0, )",
           "Clc.Configuration": "[0.1.0-beta.6, )",
-          "Clc.Deployment.AspNetCore": "[0.1.0-beta.21, 0.1.0-beta.21]",
+          "Clc.Deployment.AspNetCore": "[0.1.0-beta.23, 0.1.0-beta.23]",
           "Clc.Logging": "[0.1.0-beta.2, )",
           "Dapper": "[2.0.123, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
