@@ -11,6 +11,7 @@ internal sealed class TestApplicationDirectory : IDisposable
 {
     private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("link-shortener-");
     public ClcApplicationPaths Paths { get; }
+    public string EnvironmentName { get; init; } = "Testing";
     private string ContentRoot => Path.Combine(Paths.ApplicationDataDirectory, "Application");
 
     public TestApplicationDirectory()
@@ -32,7 +33,7 @@ internal sealed class TestApplicationDirectory : IDisposable
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             ApplicationName = typeof(Program).Assembly.GetName().Name,
-            EnvironmentName = "Testing",
+            EnvironmentName = EnvironmentName,
             ContentRootPath = ContentRoot,
             Args = args
         });

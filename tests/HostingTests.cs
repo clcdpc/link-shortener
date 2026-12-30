@@ -1,22 +1,84 @@
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using Clc.Configuration;
+using Clc.Deployment.AspNetCore;
 using Clc.LinkShortener;
 using Clc.LinkShortener.Data;
 using Clc.Logging;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace LinkShortener.Tests;
 
 public class HostingTests
 {
+    [Fact]
+    public async Task ReadinessReportsOnlyTheCompiledIdentityBeforeRedirectsAuthenticationAndDataAccess()
+    {
+        using var directory = new TestApplicationDirectory { EnvironmentName = Environments.Production };
+        var builder = directory.CreateBuilder();
+        Program.AddServices(builder);
+        builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
+        builder.Services.AddScoped<IAuthenticationService>(_ => throw new InvalidOperationException("Unexpected authentication."));
+        builder.Services.AddScoped<LinkShortenerDb>(_ => throw new InvalidOperationException("Unexpected data access."));
+        await using var app = Program.BuildApplication(builder);
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        var identity = ClcApplicationIdentity.ReadFromAssembly(typeof(Program).Assembly, "link-shortener");
+
+        foreach (var scheme in new[] { "http", "https" })
+        {
+            using var response = await client.GetAsync($"{scheme}://localhost/health/ready");
+            Assert.Equal(identity.IsRelease ? 200 : 503, (int)response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            Assert.False(response.Headers.Contains("Set-Cookie"));
+            Assert.Null(response.Headers.Location);
+            Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+            var body = JsonNode.Parse(await response.Content.ReadAsStringAsync());
+            Assert.True(JsonNode.DeepEquals(new JsonObject
+            {
+                ["readinessContractVersion"] = 2,
+                ["status"] = identity.IsRelease ? "ready" : "unavailable",
+                ["applicationId"] = "link-shortener",
+                ["releaseId"] = identity.ReleaseId,
+                ["sourceCommit"] = identity.SourceCommit,
+                ["runtimeEnvironment"] = "Production"
+            }, body));
+        }
+
+        app.Services.GetRequiredService<DeploymentReadinessGate>().MarkUnavailable();
+        using var unavailable = await client.GetAsync("https://localhost/health/ready");
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable, unavailable.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnonymousManagementStillChallengesThroughOpenIdConnect()
+    {
+        using var directory = new TestApplicationDirectory();
+        var builder = directory.CreateBuilder();
+        Program.AddServices(builder);
+        // Keep the real challenge handler, with discovery confined to this test.
+        builder.Services.ConfigureAll<OpenIdConnectOptions>(options =>
+            options.Configuration = new OpenIdConnectConfiguration { AuthorizationEndpoint = "https://login.invalid/authorize" });
+        await using var app = Program.BuildApplication(builder);
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("https://localhost/Link/List");
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("login.invalid", response.Headers.Location?.Host);
+    }
+
     [Fact]
     public async Task FatalDiagnosticSurvivesHostDisposalWithoutLoggingExceptionContents()
     {

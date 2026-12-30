@@ -1,0 +1,15 @@
+{
+  "contractVersion": 4,
+  "applicationId": "link-shortener",
+  "repository": "clcdpc/link-shortener",
+  "devRuntimeEnvironment": "Production",
+  "project": "src/LinkShortener.csproj",
+  "testProject": "tests/LinkShortener.Tests.csproj",
+  "orchestration": {
+    "sharedRevision": "a981e65ca4c9791a372d33523b3138974541c8f6"
+  },
+  "commissioning": {
+    "poolStartMode": "AlwaysRunning",
+    "preloadEnabled": true
+  }
+}

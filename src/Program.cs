@@ -3,6 +3,7 @@ using System.IO;
 using Clc.Authentication;
 using Clc.Cloudflare.AspNetCore;
 using Clc.Configuration;
+using Clc.Deployment.AspNetCore;
 using Clc.LinkShortener.Data;
 using Clc.LinkShortener.Notes;
 using Clc.Logging;
@@ -105,6 +106,7 @@ public static class Program
         var databaseServer = config[databaseServerKey];
 
         var services = builder.Services;
+        services.AddClcDeployment();
         services.AddClcAzureAdAuth(config);
         services.AddControllersWithViews(options =>
         {
@@ -134,6 +136,7 @@ public static class Program
     internal static WebApplication BuildApplication(WebApplicationBuilder builder)
     {
         var app = builder.Build();
+        app.UseClcDeploymentReadiness();
         app.UseClcCloudflare();
 
         if (app.Environment.IsDevelopment())
@@ -165,6 +168,7 @@ public static class Program
         app.MapControllerRoute("Follow ShortUrl", "{shortUrl}", new { controller = "Link", action = "Follow" });
         app.MapControllerRoute("View Note Warning", "note/{noteId}", new { controller = "Note", action = "Warning" });
         app.MapRazorPages();
+        app.MarkClcDeploymentReady();
         return app;
     }
 }
