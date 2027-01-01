@@ -30,7 +30,7 @@ Check the most recent job history after execution completes. Each run permanentl
 
 ## 3. Configure the proxy and deploy the application
 
-By default, link visits, note audits, and note rate limits use the connection peer address. To distinguish visitors behind a Cloudflare Tunnel, enable forwarding in `C:\ProgramData\clc-link-shortener\Config\application.json` and list the connector addresses that ASP.NET Core sees at IIS. Replace the example IPv4 and IPv6 addresses with your connectors' addresses. [Clc.Cloudflare.AspNetCore](https://www.nuget.org/packages/Clc.Cloudflare.AspNetCore/)
+By default, link visits, note audits, and note rate limits use the connection peer address. To distinguish visitors behind a Cloudflare Tunnel, enable forwarding in `C:\ProgramData\clc\link-shortener\Config\application.json` and list the connector addresses that ASP.NET Core sees at IIS. Replace the example IPv4 and IPv6 addresses with your connectors' addresses. [Clc.Cloudflare.AspNetCore](https://www.nuget.org/packages/Clc.Cloudflare.AspNetCore/)
 
 ```json
 {
@@ -55,7 +55,7 @@ Note responses send `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, a
 2. Open a new note URL and an available legacy five-character URL. Each GET should show the warning. Submit each form, then check that a second submission shows the unavailable response.
 3. Check that expired and missing notes produce the same unavailable response. In a disposable database, confirm expiration with SQL Server Agent stopped, then run the cleanup and verify it removes expired rows while retaining fresh rows.
 4. Check `dbo.NoteViews.ViewerIP` and SQL Server local view time for the disposable note. The request-header audit can contain a recognized `Sec-Fetch-Site` category. When forwarding is enabled, confirm both visit and note audit rows contain the visitor's IP through the trusted connector. From a dedicated test client, issue 31 confirmation GETs in one minute. Expect HTTP 429 by request 31 and a working short-link redirect afterward.
-5. Inspect `Logs\clc-link-shortener-yyyy-MM-dd.log` under the application data root. Look for a startup entry with local time and offset. Clc.Logging writes plaintext, rolls daily or at 50 MiB and defaults to 30 days and 300 archives. File failure falls back to stderr. Set levels and optional file limits in the external `Logging` section. The application suppresses ASP.NET Core diagnostics below Warning to protect note URLs and bound arguments.
+5. Inspect `Logs\yyyy-MM-dd.log` under the resolved application root. Check the startup event with local time and offset. Clc.Logging 0.3.0-beta.2 rolls daily, retaining 30 prior days by default. Budget for an unbounded day. Collect stderr during writer overlap or file failure. `Logging:File` supports `Enabled` and `RetentionDays` (1–3650). The application suppresses ASP.NET Core diagnostics below Warning, limits framework output to category, event and exception type and sanitizes fatal errors. Confirm that neither output contains share URLs, credentials, cookies or note content.
 6. While signed in, open a fresh note confirmation form. Check for an encrypted key file in `Keys\`, recycle the existing application pool, and submit the still-open form. Confirm it succeeds once, sign-in survives, and a new startup entry appears. Reuse the same pool account and profile on subsequent deployments. Limit backups of the key ring and profile to approved operators.
 
 ## Local verification

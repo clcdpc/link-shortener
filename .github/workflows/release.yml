@@ -8,7 +8,7 @@ permissions:
   id-token: write
 jobs:
   package:
-    uses: clcdpc/clc-deployment/.github/workflows/application-build.yml@a981e65ca4c9791a372d33523b3138974541c8f6
+    uses: clcdpc/clc-deployment/.github/workflows/application-build.yml@92f4c59ec5a749cfe24cc56b8f05e00ed22530b0
     with:
       reference: ${{ github.ref_name }}
       source-commit: ${{ github.sha }}
@@ -18,7 +18,7 @@ jobs:
       contents: write
       actions: read
       id-token: write
-    uses: clcdpc/clc-deployment/.github/workflows/application-release.yml@a981e65ca4c9791a372d33523b3138974541c8f6
+    uses: clcdpc/clc-deployment/.github/workflows/application-release.yml@92f4c59ec5a749cfe24cc56b8f05e00ed22530b0
     with:
       reference: ${{ github.ref_name }}
       source-commit: ${{ github.sha }}

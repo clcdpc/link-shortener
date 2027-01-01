@@ -88,8 +88,8 @@
       },
       "Clc.Configuration": {
         "type": "Transitive",
-        "resolved": "0.1.0-beta.6",
-        "contentHash": "nY2PGjlCgZoy+/MHL4i/CNirDKX9rcnVlc+YE4OSdHY+CT7BLcbjrrTWVtYr1hHePrHqyhbsNzf/qHdwo8Q21A==",
+        "resolved": "0.1.0-beta.8",
+        "contentHash": "+fgNolxEByZBIn6SzDdCxS9ukkOAx1xH8i0uG55N04bvRER4ypL5URnUPVgjMX8ClleZ1S9NDweqwsha3vb2/g==",
         "dependencies": {
           "Microsoft.Extensions.Configuration.Json": "10.0.0",
           "Microsoft.Extensions.Hosting.Abstractions": "10.0.0",
@@ -98,13 +98,13 @@
       },
       "Clc.Deployment.AspNetCore": {
         "type": "Transitive",
-        "resolved": "0.1.0-beta.23",
-        "contentHash": "UEft+IDMIrpzrQBbyFwknBKHd2xaxCAkJmJS8sAF3ydUkljZ30BKn8hrE/EJJQeJJ/FaisbAIQX5GQhm9jMPJA=="
+        "resolved": "0.1.0-beta.25",
+        "contentHash": "n9TleVbu0exwwUeMDT233uQAuUOsFiP+/76eWSbxg+/zFei5A7HXk+VMr9DLmHFKiYvfr4PMfmahKg7ej7figA=="
       },
       "Clc.Logging": {
         "type": "Transitive",
-        "resolved": "0.1.0-beta.2",
-        "contentHash": "MDOCqnkZseRYvEl7Hyl1CUBApHgnDaR2yxOUtaQWluEhd6gPjqXlzeVyj2YnVHb+JIW0K4qtn1IWPBB0hdyVrw==",
+        "resolved": "0.3.0-beta.2",
+        "contentHash": "C89mnKJhPIKYmXPYTWBvHAH0mgZsOu8TOJTCBWuFfeFa3zCYS0ZGTjfo2+mQF8VzGmtZ4Boi4wJE4pTFaEiz/A==",
         "dependencies": {
           "Clc.Configuration": "0.1.0-beta.5",
           "Microsoft.Extensions.Hosting.Abstractions": "10.0.0",
@@ -713,13 +713,14 @@
         "dependencies": {
           "Clc.Authentication": "[1.0.1, )",
           "Clc.Cloudflare.AspNetCore": "[1.0.0, )",
-          "Clc.Configuration": "[0.1.0-beta.6, )",
-          "Clc.Deployment.AspNetCore": "[0.1.0-beta.23, 0.1.0-beta.23]",
-          "Clc.Logging": "[0.1.0-beta.2, )",
+          "Clc.Configuration": "[0.1.0-beta.8, 0.1.0-beta.8]",
+          "Clc.Deployment.AspNetCore": "[0.1.0-beta.25, 0.1.0-beta.25]",
+          "Clc.Logging": "[0.3.0-beta.2, 0.3.0-beta.2]",
           "Dapper": "[2.0.123, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Microsoft.Data.SqlClient": "[7.1.2, )",
           "Microsoft.Identity.Web.UI": "[4.18.0, )",
+          "NLog": "[6.2.2, )",
           "Newtonsoft.Json": "[13.0.4, )"
         }
       }

@@ -96,8 +96,8 @@ public class HostingTests
             Program.ReportStartupFailure(logging, error);
         }
 
-        var logs = Path.Combine(directory.Paths.ApplicationDataDirectory, "Logs");
-        var log = File.ReadAllText(Assert.Single(Directory.GetFiles(logs, "clc-link-shortener-*.log")));
+        var logs = directory.Paths.LogsDirectory;
+        var log = File.ReadAllText(Assert.Single(Directory.GetFiles(logs, "????-??-??.log")));
         Assert.Contains("[FATAL]", log);
         Assert.Contains("Link Shortener stopped (InvalidOperationException)", log);
         Assert.DoesNotContain("synthetic-credential", log);
@@ -105,18 +105,39 @@ public class HostingTests
     }
 
     [Fact]
-    public void BootstrapCreatesOnlyTheExampleAndStopsUntilConfigured()
+    public void MissingConfigurationRequiresExplicitProvisioningAndTheExampleCannotStartTheApp()
     {
         using var directory = new TestApplicationDirectory();
-        File.Delete(directory.Paths.ConfigurationFilePath);
-        var created = Assert.Throws<ClcConfigurationException>(() => directory.CreateBuilder());
-        Assert.Equal(ClcConfigurationErrorReason.ConfigurationCreated, created.Reason);
-        Assert.Equal(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config", "example.json")),
-            File.ReadAllText(directory.Paths.ConfigurationFilePath));
+        var path = directory.Paths.ConfigurationFilePath;
+        File.Delete(path);
+        var error = Assert.Throws<ClcConfigurationException>(() => directory.CreateBuilder());
+        Assert.Equal(ClcConfigurationErrorReason.MissingFile, error.Reason);
+        Assert.False(File.Exists(path));
 
-        var placeholder = Assert.Throws<ClcConfigurationException>(() => directory.CreateBuilder());
-        Assert.Equal(ClcConfigurationErrorReason.UnreplacedPlaceholder, placeholder.Reason);
-        Assert.False(Directory.Exists(Path.Combine(directory.Paths.ApplicationDataDirectory, "Logs")));
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "config", "example.json"), path);
+        Assert.Equal("Configuration.UnreplacedPlaceholder", Program.ValidateSettings(directory.CreateBuilder().Configuration));
+        Assert.False(Directory.Exists(directory.Paths.LogsDirectory));
+        Assert.False(Directory.Exists(directory.Paths.KeysDirectory));
+    }
+
+    [Fact]
+    public void PreflightRequiresTheEffectiveDatabaseServerAndEntraMembershipIdentifiers()
+    {
+        using var directory = new TestApplicationDirectory();
+        var builder = directory.CreateBuilder();
+        Assert.Equal("link-shortener", builder.GetClcApplicationPaths().ApplicationId);
+        Assert.EndsWith(Path.Combine("clc", "link-shortener"), directory.Paths.ApplicationDataDirectory);
+        var config = builder.Configuration;
+        Assert.Null(Program.ValidateSettings(config));
+        config["Clc:DatabaseServer"] = " ";
+        Assert.Equal("Clc.DatabaseServer.Required", Program.ValidateSettings(config));
+        config["Clc:Database:Hostname"] = "legacy.test";
+        Assert.Null(Program.ValidateSettings(config));
+        config["Clc:ApplicationName"] = "";
+        Assert.Equal("Clc.ApplicationName.Required", Program.ValidateSettings(config));
+        config["Clc:ApplicationName"] = "link-shortener";
+        config["AzureAd:ClientId"] = " ";
+        Assert.Equal("AzureAd.ClientId.Required", Program.ValidateSettings(config));
     }
 
     [Fact]
@@ -184,6 +205,43 @@ public class HostingTests
     }
 
     [Fact]
+    public async Task ExistingFlatKeyRingStillProtectsAndUnprotectsAfterCutover()
+    {
+        using var directory = new TestApplicationDirectory();
+        var original = Directory.CreateTempSubdirectory();
+        try
+        {
+            var oldProvider = DataProtectionProvider.Create(original, builder =>
+            {
+                builder.SetApplicationName("clc-link-shortener");
+                if (OperatingSystem.IsWindows())
+                {
+                    builder.ProtectKeysWithDpapi(protectToLocalMachine: false);
+                }
+            });
+            var before = oldProvider.CreateProtector("cutover-test");
+            var payload = before.Protect("before");
+            Directory.CreateDirectory(directory.Paths.KeysDirectory);
+            foreach (var file in original.GetFiles("key-*.xml"))
+            {
+                file.CopyTo(Path.Combine(directory.Paths.KeysDirectory, file.Name));
+            }
+
+            var builder = directory.CreateBuilder();
+            Program.AddServices(builder);
+            await using var app = Program.BuildApplication(builder);
+            await app.StartAsync();
+            var after = app.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("cutover-test");
+            Assert.Equal("before", after.Unprotect(payload));
+            Assert.Equal("after", before.Unprotect(after.Protect("after")));
+        }
+        finally
+        {
+            original.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task RestartReusesTheProtectedKeyRingAndWritesPrivateNoteRequestsSafely()
     {
         using var directory = new TestApplicationDirectory();
@@ -205,9 +263,11 @@ public class HostingTests
             using var response = await client.GetAsync("https://localhost/note/private-path-sentinel");
             response.EnsureSuccessStatusCode();
             first.Logger.LogInformation("Synthetic restart check");
+            first.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware")
+                .LogError(new EventId(88), new Exception("private-note-content"), "GET /note/private-path-sentinel?key=private-credential");
         }
 
-        var keys = Path.Combine(directory.Paths.ApplicationDataDirectory, "Keys");
+        var keys = directory.Paths.KeysDirectory;
         var key = XDocument.Load(Assert.Single(Directory.GetFiles(keys, "key-*.xml")));
         if (OperatingSystem.IsWindows())
         {
@@ -215,10 +275,11 @@ public class HostingTests
             Assert.Contains("DpapiXmlDecryptor", (string)encrypted.Attribute("decryptorType"));
             Assert.Empty(key.Descendants("masterKey"));
         }
-        var logs = Directory.GetFiles(Path.Combine(directory.Paths.ApplicationDataDirectory, "Logs"), "*.log");
+        var logs = Directory.GetFiles(directory.Paths.LogsDirectory, "*.log");
         var log = string.Join("\n", logs.Select(File.ReadAllText));
         Assert.Contains("Synthetic restart check", log);
-        Assert.DoesNotContain("private-path-sentinel", log);
+        Assert.Contains("Event 88 Exception", log);
+        Assert.DoesNotContain("private-", log);
 
         builder = directory.CreateBuilder();
         Program.AddServices(builder);
