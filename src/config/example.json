@@ -16,6 +16,7 @@
     "TrustedNetworks": []
   },
   "Logging": {
+    "File": { "Enabled": true, "RetentionDays": 30 },
     "LogLevel": {
       "Default": "Information",
       "Microsoft": "Warning",

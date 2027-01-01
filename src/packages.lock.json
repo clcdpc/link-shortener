@@ -21,21 +21,21 @@
       },
       "Clc.Configuration": {
         "type": "Direct",
-        "requested": "[0.1.0-beta.6, )",
-        "resolved": "0.1.0-beta.6",
-        "contentHash": "nY2PGjlCgZoy+/MHL4i/CNirDKX9rcnVlc+YE4OSdHY+CT7BLcbjrrTWVtYr1hHePrHqyhbsNzf/qHdwo8Q21A=="
+        "requested": "[0.1.0-beta.8, 0.1.0-beta.8]",
+        "resolved": "0.1.0-beta.8",
+        "contentHash": "+fgNolxEByZBIn6SzDdCxS9ukkOAx1xH8i0uG55N04bvRER4ypL5URnUPVgjMX8ClleZ1S9NDweqwsha3vb2/g=="
       },
       "Clc.Deployment.AspNetCore": {
         "type": "Direct",
-        "requested": "[0.1.0-beta.23, 0.1.0-beta.23]",
-        "resolved": "0.1.0-beta.23",
-        "contentHash": "UEft+IDMIrpzrQBbyFwknBKHd2xaxCAkJmJS8sAF3ydUkljZ30BKn8hrE/EJJQeJJ/FaisbAIQX5GQhm9jMPJA=="
+        "requested": "[0.1.0-beta.25, 0.1.0-beta.25]",
+        "resolved": "0.1.0-beta.25",
+        "contentHash": "n9TleVbu0exwwUeMDT233uQAuUOsFiP+/76eWSbxg+/zFei5A7HXk+VMr9DLmHFKiYvfr4PMfmahKg7ej7figA=="
       },
       "Clc.Logging": {
         "type": "Direct",
-        "requested": "[0.1.0-beta.2, )",
-        "resolved": "0.1.0-beta.2",
-        "contentHash": "MDOCqnkZseRYvEl7Hyl1CUBApHgnDaR2yxOUtaQWluEhd6gPjqXlzeVyj2YnVHb+JIW0K4qtn1IWPBB0hdyVrw==",
+        "requested": "[0.3.0-beta.2, 0.3.0-beta.2]",
+        "resolved": "0.3.0-beta.2",
+        "contentHash": "C89mnKJhPIKYmXPYTWBvHAH0mgZsOu8TOJTCBWuFfeFa3zCYS0ZGTjfo2+mQF8VzGmtZ4Boi4wJE4pTFaEiz/A==",
         "dependencies": {
           "Clc.Configuration": "0.1.0-beta.5",
           "NLog": "6.2.2",
@@ -85,6 +85,12 @@
         "requested": "[13.0.4, )",
         "resolved": "13.0.4",
         "contentHash": "pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A=="
+      },
+      "NLog": {
+        "type": "Direct",
+        "requested": "[6.2.2, )",
+        "resolved": "6.2.2",
+        "contentHash": "Hoxigm/d7wY/+y4y2ILF2ERSojhxgLd8ASBZQbrnm52jB5NHkF4AWW5tZzMxJ/HTOp0bLwClGOokrA31iSXuMA=="
       },
       "Azure.Core": {
         "type": "Transitive",
@@ -322,11 +328,6 @@
         "type": "Transitive",
         "resolved": "1.0.0",
         "contentHash": "N4KeF3cpcm1PUHym1RmakkzfkEv3GRMyofVv40uXsQhCQeglr2OHNcUk2WOG51AKpGO8ynGpo9M/kFXSzghwug=="
-      },
-      "NLog": {
-        "type": "Transitive",
-        "resolved": "6.2.2",
-        "contentHash": "Hoxigm/d7wY/+y4y2ILF2ERSojhxgLd8ASBZQbrnm52jB5NHkF4AWW5tZzMxJ/HTOp0bLwClGOokrA31iSXuMA=="
       },
       "NLog.Extensions.Logging": {
         "type": "Transitive",

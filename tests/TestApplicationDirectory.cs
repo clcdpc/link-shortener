@@ -18,10 +18,10 @@ internal sealed class TestApplicationDirectory : IDisposable
     {
         // As in the Clc.Logging package tests, use the package's isolated-root overload.
         // Its public path resolver always points to system-wide application data.
-        var resolve = typeof(ClcApplicationPaths)
-            .GetMethod("Resolve", BindingFlags.NonPublic | BindingFlags.Static, [typeof(string), typeof(string)])
-            .CreateDelegate<Func<string, string, ClcApplicationPaths>>();
-        Paths = resolve(Program.ApplicationDirectoryName, root.FullName);
+        var create = typeof(ClcApplicationPaths)
+            .GetMethod("Create", BindingFlags.NonPublic | BindingFlags.Static)
+            .CreateDelegate<Func<string, string, ClcApplication?, ClcApplicationPaths>>();
+        Paths = create(Program.Application.Id, root.FullName, Program.Application);
         Directory.CreateDirectory(Paths.ConfigurationDirectory);
         File.Copy(Path.Combine(AppContext.BaseDirectory, "test-settings.json"), Paths.ConfigurationFilePath);
         Directory.CreateDirectory(Path.Combine(ContentRoot, "config"));
@@ -38,10 +38,10 @@ internal sealed class TestApplicationDirectory : IDisposable
             Args = args
         });
         builder.WebHost.UseTestServer();
-        var bootstrap = typeof(ClcConfigurationBuilderExtensions)
-            .GetMethod("AddClcConfigurationWithBootstrap", BindingFlags.NonPublic | BindingFlags.Static)
-            .CreateDelegate<Func<IHostApplicationBuilder, ClcApplicationPaths, string, IHostApplicationBuilder>>();
-        bootstrap(builder, Paths, null);
+        var configure = typeof(ClcConfigurationBuilderExtensions)
+            .GetMethod("AddClcConfiguration", BindingFlags.NonPublic | BindingFlags.Static)
+            .CreateDelegate<Func<IHostApplicationBuilder, ClcApplicationPaths, IHostApplicationBuilder>>();
+        configure(builder, Paths);
         return builder;
     }
 
